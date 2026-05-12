@@ -1,0 +1,276 @@
+import React, { useState, useEffect } from 'react';
+import { 
+  Users, 
+  Trophy, 
+  Settings, 
+  DollarSign, 
+  Play, 
+  Shield, 
+  TrendingUp, 
+  Activity,
+  UserPlus,
+  Home,
+  Layout,
+  Timer,
+  Award
+} from 'lucide-react';
+
+const App = () => {
+  const [activeTab, setActiveTab] = useState('squad');
+  const [teamBalance, setTeamBalance] = useState(25000000);
+  const [tokens, setTokens] = useState(50);
+  const [isMatching, setIsMatching] = useState(false);
+  const [matchResult, setMatchResult] = useState(null);
+  const [matchLogs, setMatchLogs] = useState([]);
+  
+  // Data Liga
+  const [leagueTable, setLeagueTable] = useState([
+    { name: "Elite FC (Anda)", p: 0, w: 0, d: 0, l: 0, pts: 0 },
+    { name: "Real Madrid", p: 0, w: 0, d: 0, l: 0, pts: 0 },
+    { name: "Man City", p: 0, w: 0, d: 0, l: 0, pts: 0 },
+    { name: "Bayern Munich", p: 0, w: 0, d: 0, l: 0, pts: 0 },
+  ]);
+
+  // Data Pemain
+  const [players, setPlayers] = useState([
+    { id: 1, name: "A. Becker", pos: "GK", ovr: 88, energy: 95, morale: "High" },
+    { id: 2, name: "V. van Dijk", pos: "DC", ovr: 90, energy: 82, morale: "Great" },
+    { id: 3, name: "T. Alexander-Arnold", pos: "DR", ovr: 87, energy: 88, morale: "Good" },
+    { id: 4, name: "A. Robertson", pos: "DL", ovr: 86, energy: 75, morale: "Great" },
+    { id: 5, name: "I. Konate", pos: "DC", ovr: 84, energy: 90, morale: "Normal" },
+    { id: 6, name: "Alexis Mac Allister", pos: "MC", ovr: 85, energy: 80, morale: "High" },
+    { id: 7, name: "Dominik Szoboszlai", pos: "MC", ovr: 86, energy: 92, morale: "Great" },
+    { id: 8, name: "Mohamed Salah", pos: "AMR", ovr: 91, energy: 85, morale: "Perfect" },
+    { id: 9, name: "Darwin Nunez", pos: "ST", ovr: 84, energy: 78, morale: "Normal" },
+    { id: 10, name: "Luis Diaz", pos: "AML", ovr: 87, energy: 84, morale: "Great" },
+    { id: 11, name: "Cody Gakpo", pos: "ST", ovr: 83, energy: 89, morale: "Good" },
+  ]);
+
+  // Logika Simulasi Pertandingan Instant
+  const startInstantMatch = () => {
+    setIsMatching(true);
+    setMatchLogs(["Pertandingan Dimulai!", "Kedua tim memasuki lapangan..."]);
+    let homeScore = 0;
+    let awayScore = 0;
+    const opponent = leagueTable[Math.floor(Math.random() * (leagueTable.length - 1)) + 1];
+
+    let minute = 0;
+    const interval = setInterval(() => {
+      minute += 10;
+      
+      // Hitung peluang gol berdasarkan OVR rata-rata (disini statis 87 vs 85)
+      const chance = Math.random();
+      if (chance > 0.8) {
+        homeScore++;
+        setMatchLogs(prev => [...prev, `Menit ${minute}: GOL untuk Elite FC! Skor ${homeScore}-${awayScore}`]);
+      } else if (chance < 0.15) {
+        awayScore++;
+        setMatchLogs(prev => [...prev, `Menit ${minute}: Gol balasan dari ${opponent.name}! Skor ${homeScore}-${awayScore}`]);
+      } else {
+        setMatchLogs(prev => [...prev, `Menit ${minute}: Serangan balik dipatahkan.`]);
+      }
+
+      if (minute >= 90) {
+        clearInterval(interval);
+        const finalResult = { home: homeScore, away: awayScore, opponent: opponent.name };
+        setMatchResult(finalResult);
+        updateLeagueTable(finalResult);
+        setIsMatching(false);
+      }
+    }, 800);
+  };
+
+  const updateLeagueTable = (res) => {
+    setLeagueTable(prev => prev.map(team => {
+      if (team.name === "Elite FC (Anda)") {
+        const win = res.home > res.away ? 1 : 0;
+        const draw = res.home === res.away ? 1 : 0;
+        const loss = res.home < res.away ? 1 : 0;
+        return { ...team, p: team.p + 1, w: team.w + win, d: team.d + draw, l: team.l + loss, pts: team.pts + (win * 3) + draw };
+      }
+      return team;
+    }));
+  };
+
+  return (
+    <div className="flex h-screen bg-slate-950 text-white font-sans overflow-hidden">
+      {/* Sidebar */}
+      <div className="w-64 bg-slate-900 border-r border-slate-800 flex flex-col">
+        <div className="p-6 flex items-center space-x-3 bg-gradient-to-r from-blue-700 to-indigo-800">
+          <Shield className="text-yellow-400" size={32} />
+          <h1 className="text-xl font-black italic tracking-tighter text-white">ELITE MANAGER</h1>
+        </div>
+        
+        <nav className="flex-1 mt-4">
+          <SidebarItem icon={Home} label="Dashboard" id="home" activeTab={activeTab} setActiveTab={setActiveTab} />
+          <SidebarItem icon={Users} label="Pasukan" id="squad" activeTab={activeTab} setActiveTab={setActiveTab} />
+          <SidebarItem icon={Trophy} label="Liga & Standings" id="league" activeTab={activeTab} setActiveTab={setActiveTab} />
+          <SidebarItem icon={UserPlus} label="Transfer" id="transfer" activeTab={activeTab} setActiveTab={setActiveTab} />
+        </nav>
+
+        <div className="p-4 bg-slate-900 border-t border-slate-800">
+           <div className="flex justify-between items-center bg-slate-800/50 p-2 rounded-lg">
+            <div className="flex items-center space-x-2">
+              <DollarSign size={16} className="text-green-400" />
+              <span className="text-sm font-bold">{(teamBalance/1000000).toFixed(1)}M</span>
+            </div>
+            <div className="flex items-center space-x-2">
+              <div className="w-4 h-4 bg-blue-500 rounded-full flex items-center justify-center text-[10px] font-bold">T</div>
+              <span className="text-sm font-bold">{tokens}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Main Content */}
+      <div className="flex-1 flex flex-col overflow-y-auto bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-slate-900 via-slate-950 to-black text-white">
+        {/* Header */}
+        <header className="h-20 border-b border-slate-800 flex items-center justify-between px-8 bg-slate-900/50 backdrop-blur-md sticky top-0 z-50">
+          <div className="flex items-center space-x-6">
+            <div className="text-left">
+              <p className="text-[10px] text-slate-400 uppercase font-black tracking-widest">Status Musim</p>
+              <p className="font-bold text-blue-400 flex items-center gap-2"><Timer size={14}/> Main Kapan Saja</p>
+            </div>
+          </div>
+          
+          <button 
+            disabled={isMatching}
+            onClick={startInstantMatch}
+            className={`${isMatching ? 'bg-slate-700 cursor-not-allowed' : 'bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-500 hover:to-emerald-500'} px-8 py-3 rounded-full font-black shadow-lg flex items-center space-x-3 transition-all active:scale-95`}
+          >
+            <Play size={20} fill="currentColor" />
+            <span>TANDING SEKARANG</span>
+          </button>
+        </header>
+
+        <main className="p-8">
+          {/* Match Simulation Overlay */}
+          {isMatching && (
+            <div className="fixed inset-0 z-[100] bg-black/90 backdrop-blur-xl flex items-center justify-center p-8">
+              <div className="w-full max-w-2xl bg-slate-900 rounded-3xl border border-slate-800 overflow-hidden shadow-2xl">
+                <div className="p-8 bg-gradient-to-b from-blue-900/20 to-transparent flex flex-col items-center">
+                  <h2 className="text-yellow-400 font-black italic text-2xl mb-8 tracking-widest uppercase">Live Match Simulation</h2>
+                  <div className="flex items-center justify-around w-full mb-8">
+                    <div className="text-center">
+                      <div className="w-20 h-20 bg-blue-600 rounded-2xl flex items-center justify-center mb-2 shadow-lg shadow-blue-500/20">
+                         <Shield size={40} />
+                      </div>
+                      <p className="font-black text-sm uppercase">Elite FC</p>
+                    </div>
+                    <div className="text-6xl font-black tabular-nums flex space-x-4">
+                      <span>{matchLogs.filter(l => l.includes("GOL untuk Elite FC")).length}</span>
+                      <span className="text-slate-700">:</span>
+                      <span>{matchLogs.filter(l => l.includes("Gol balasan")).length}</span>
+                    </div>
+                    <div className="text-center">
+                      <div className="w-20 h-20 bg-red-600 rounded-2xl flex items-center justify-center mb-2 shadow-lg shadow-red-500/20">
+                         <Shield size={40} />
+                      </div>
+                      <p className="font-black text-sm uppercase">Opponent</p>
+                    </div>
+                  </div>
+                  
+                  {/* Logs */}
+                  <div className="w-full h-48 bg-black/40 rounded-xl p-4 overflow-y-auto font-mono text-sm space-y-2 border border-slate-800 shadow-inner">
+                    {matchLogs.map((log, i) => (
+                      <p key={i} className={`${log.includes("GOL") ? "text-yellow-400 font-bold" : "text-slate-400"}`}>
+                        {log}
+                      </p>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'squad' && (
+            <div className="grid grid-cols-12 gap-8">
+               <div className="col-span-12 lg:col-span-7">
+                  <div className="bg-slate-900/50 border border-slate-800 rounded-3xl p-4">
+                    <div className="relative aspect-[3/4] bg-emerald-900 rounded-2xl overflow-hidden border-2 border-emerald-800 shadow-2xl">
+                      {/* Pitch UI remains the same for HD feel */}
+                      <div className="absolute inset-0 opacity-20" style={{backgroundImage: `repeating-linear-gradient(0deg, #000, #000 40px, transparent 40px, transparent 80px)`}}></div>
+                      <div className="absolute inset-4 border-2 border-white/10 rounded-lg"></div>
+                      <div className="absolute inset-0 p-8 flex flex-col justify-between items-center">
+                        <div className="flex space-x-12"><PitchPlayer player={players[8]} /><PitchPlayer player={players[9]} /></div>
+                        <div className="flex space-x-12"><PitchPlayer player={players[7]} /><PitchPlayer player={players[5]} /><PitchPlayer player={players[6]} /></div>
+                        <div className="flex space-x-8"><PitchPlayer player={players[3]} /><PitchPlayer player={players[1]} /><PitchPlayer player={players[4]} /><PitchPlayer player={players[2]} /></div>
+                        <PitchPlayer player={players[0]} />
+                      </div>
+                    </div>
+                  </div>
+               </div>
+
+               <div className="col-span-12 lg:col-span-5 space-y-6">
+                  {/* Quick Status */}
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="bg-slate-900 p-6 rounded-2xl border border-slate-800">
+                      <p className="text-xs text-slate-500 font-bold mb-1">TEAM RATING</p>
+                      <p className="text-3xl font-black text-yellow-400">87.5</p>
+                    </div>
+                    <div className="bg-slate-900 p-6 rounded-2xl border border-slate-800">
+                      <p className="text-xs text-slate-500 font-bold mb-1">WIN RATE</p>
+                      <p className="text-3xl font-black text-green-400">72%</p>
+                    </div>
+                  </div>
+
+                  <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-6">
+                    <h3 className="text-xl font-bold mb-4 flex items-center space-x-2">
+                      <Trophy className="text-yellow-400" />
+                      <span>Klasemen Liga</span>
+                    </h3>
+                    <div className="space-y-3">
+                      {leagueTable.sort((a,b) => b.pts - a.pts).map((team, idx) => (
+                        <div key={team.name} className={`flex items-center justify-between p-3 rounded-xl ${idx === 0 ? 'bg-blue-600/20 border border-blue-500/50' : 'bg-slate-800/40'}`}>
+                          <div className="flex items-center space-x-3">
+                            <span className="text-xs font-bold text-slate-500 w-4">{idx + 1}</span>
+                            <span className="font-bold text-sm">{team.name}</span>
+                          </div>
+                          <div className="flex space-x-4 text-xs font-bold">
+                             <span className="text-slate-400">P: {team.p}</span>
+                             <span className="text-white">PTS: {team.pts}</span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+               </div>
+            </div>
+          )}
+        </main>
+      </div>
+    </div>
+  );
+};
+
+const SidebarItem = ({ icon: Icon, label, id, activeTab, setActiveTab }) => (
+  <button 
+    onClick={() => setActiveTab(id)}
+    className={`w-full flex items-center space-x-4 p-4 transition-all duration-300 ${
+      activeTab === id 
+        ? 'bg-blue-600 border-r-4 border-yellow-400' 
+        : 'hover:bg-slate-800 text-slate-400'
+    }`}
+  >
+    <Icon size={20} />
+    <span className="font-bold">{label}</span>
+  </button>
+);
+
+const PitchPlayer = ({ player }) => (
+  <div className="flex flex-col items-center group cursor-pointer">
+    <div className="relative">
+      <div className="w-10 h-10 rounded-full border-2 border-white/20 bg-blue-600 flex items-center justify-center shadow-lg transition-transform group-hover:scale-110">
+        <span className="text-[10px] font-black">LFC</span>
+      </div>
+      <div className="absolute -top-1 -right-1 bg-yellow-400 text-black text-[8px] font-black px-1 rounded border border-black">
+        {player.ovr}
+      </div>
+    </div>
+    <div className="mt-1 bg-black/80 px-2 py-0.5 rounded text-[8px] font-bold whitespace-nowrap backdrop-blur-sm border border-white/10 uppercase">
+      {player.name.split(' ').pop()}
+    </div>
+  </div>
+);
+
+export default App;
